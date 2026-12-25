@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
@@ -17,28 +18,34 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final int BG = Color.rgb(9, 12, 15);
-    private static final int PANEL = Color.rgb(15, 20, 24);
-    private static final int GREEN = Color.rgb(115, 235, 160);
-    private static final int MUTED = Color.rgb(130, 148, 143);
-    private static final int WHITE = Color.rgb(225, 235, 230);
+    private static final int BG = Color.BLACK;
+    private static final int PANEL = Color.rgb(12, 15, 18);
+    private static final int GREEN = Color.rgb(105, 240, 165);
+    private static final int CYAN = Color.rgb(90, 210, 235);
+    private static final int MUTED = Color.rgb(125, 140, 145);
+    private static final int WHITE = Color.rgb(230, 238, 240);
+    private static final int RED = Color.rgb(255, 115, 115);
 
     private LinearLayout output;
     private ScrollView scroll;
     private EditText commandInput;
+    private TextView clockView;
     private final List<AppEntry> apps = new ArrayList<>();
+    private final List<String> history = new ArrayList<>();
+    private int historyPosition = 0;
 
     private static class AppEntry {
         final String label;
         final String packageName;
-
         AppEntry(String label, String packageName) {
             this.label = label;
             this.packageName = packageName;
@@ -56,19 +63,43 @@ public class MainActivity extends Activity {
         printWelcome();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateClock();
+        loadApps();
+    }
+
+    private void updateClock() {
+        if (clockView != null) {
+            clockView.setText(new SimpleDateFormat("EEE, dd MMM  •  HH:mm", Locale.getDefault()).format(new Date()));
+        }
+    }
+
     private void buildTerminal() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(18), dp(18), dp(18), dp(12));
+        root.setPadding(dp(18), dp(16), dp(18), dp(12));
 
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         TextView brand = new TextView(this);
         brand.setText("K O T A K");
         brand.setTextColor(GREEN);
-        brand.setTextSize(22);
+        brand.setTextSize(23);
         brand.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         brand.setLetterSpacing(0.12f);
-        root.addView(brand);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        clockView = new TextView(this);
+        clockView.setTextColor(MUTED);
+        clockView.setTextSize(10);
+        clockView.setTypeface(Typeface.MONOSPACE);
+        clockView.setGravity(Gravity.END);
+        top.addView(clockView);
+        root.addView(top);
+        updateClock();
 
         TextView subtitle = new TextView(this);
         subtitle.setText("TERMINAL HOME  /  ANDROID");
@@ -76,15 +107,16 @@ public class MainActivity extends Activity {
         subtitle.setTextSize(10);
         subtitle.setTypeface(Typeface.MONOSPACE);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
-        subParams.bottomMargin = dp(16);
+        subParams.bottomMargin = dp(14);
         root.addView(subtitle, subParams);
 
         View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(37, 52, 46));
+        divider.setBackgroundColor(Color.rgb(35, 48, 45));
         root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
 
         scroll = new ScrollView(this);
         scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(false);
         output = new LinearLayout(this);
         output.setOrientation(LinearLayout.VERTICAL);
         output.setPadding(0, dp(14), 0, dp(14));
@@ -93,11 +125,11 @@ public class MainActivity extends Activity {
 
         LinearLayout inputRow = new LinearLayout(this);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
-        inputRow.setPadding(dp(10), dp(3), dp(8), dp(3));
+        inputRow.setPadding(dp(11), dp(3), dp(8), dp(3));
         GradientDrawable fieldBg = new GradientDrawable();
         fieldBg.setColor(PANEL);
-        fieldBg.setCornerRadius(dp(9));
-        fieldBg.setStroke(dp(1), Color.rgb(42, 62, 52));
+        fieldBg.setCornerRadius(dp(8));
+        fieldBg.setStroke(dp(1), Color.rgb(42, 68, 57));
         inputRow.setBackground(fieldBg);
 
         TextView prompt = new TextView(this);
@@ -111,7 +143,7 @@ public class MainActivity extends Activity {
         commandInput.setSingleLine(true);
         commandInput.setTextColor(WHITE);
         commandInput.setHintTextColor(MUTED);
-        commandInput.setHint("enter command...");
+        commandInput.setHint("type a command...");
         commandInput.setTextSize(14);
         commandInput.setTypeface(Typeface.MONOSPACE);
         commandInput.setPadding(0, dp(9), 0, dp(9));
@@ -137,17 +169,29 @@ public class MainActivity extends Activity {
             executeInput();
             return true;
         });
-
+        commandInput.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                showPreviousCommand();
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                showNextCommand();
+                return true;
+            }
+            return false;
+        });
         setContentView(root);
     }
 
     private void printWelcome() {
-        line("KOTAK SYSTEM [version 0.1.0]", GREEN, true);
+        line("KOTAK SYSTEM  /  v0.2.0", GREEN, true);
         line("A terminal for your Android home screen.", MUTED, false);
         line("");
-        line("Type 'help' to see available commands.", WHITE, false);
-        line("Type 'apps' to list installed applications.", WHITE, false);
+        line("Type 'help' to explore commands.", WHITE, false);
+        line("Tip: use ↑ and ↓ to browse command history.", CYAN, false);
         line("");
+        line(apps.size() + " launchable apps detected.", MUTED, false);
     }
 
     private void loadApps() {
@@ -159,17 +203,37 @@ public class MainActivity extends Activity {
         for (ResolveInfo info : results) {
             String label = info.loadLabel(pm).toString();
             String packageName = info.activityInfo.packageName;
-            if (!packageName.equals(getPackageName())) {
-                apps.add(new AppEntry(label, packageName));
-            }
+            if (!packageName.equals(getPackageName())) apps.add(new AppEntry(label, packageName));
         }
         Collections.sort(apps, Comparator.comparing(a -> a.label.toLowerCase(Locale.ROOT)));
+    }
+
+    private void showPreviousCommand() {
+        if (history.isEmpty()) return;
+        if (historyPosition > 0) historyPosition--;
+        commandInput.setText(history.get(historyPosition));
+        commandInput.setSelection(commandInput.length());
+    }
+
+    private void showNextCommand() {
+        if (historyPosition < history.size() - 1) {
+            historyPosition++;
+            commandInput.setText(history.get(historyPosition));
+        } else {
+            historyPosition = history.size();
+            commandInput.setText("");
+        }
+        commandInput.setSelection(commandInput.length());
     }
 
     private void executeInput() {
         String raw = commandInput.getText().toString().trim();
         commandInput.setText("");
         if (raw.isEmpty()) return;
+        if (raw.equals("!!") && !history.isEmpty()) raw = history.get(history.size() - 1);
+        history.add(raw);
+        if (history.size() > 50) history.remove(0);
+        historyPosition = history.size();
 
         line("➜ " + raw, GREEN, true);
         String[] parts = raw.split("\\s+", 2);
@@ -178,34 +242,93 @@ public class MainActivity extends Activity {
 
         switch (command) {
             case "help":
-                line("Available commands:", WHITE, true);
-                line("  help              show this help", MUTED, false);
-                line("  apps              list installed apps", MUTED, false);
+                line("COMMANDS", CYAN, true);
+                line("  help              show commands", MUTED, false);
+                line("  apps              list all apps", MUTED, false);
+                line("  find <text>       search installed apps", MUTED, false);
                 line("  launch <app>      open an application", MUTED, false);
-                line("  l <app>           shortcut to launch", MUTED, false);
+                line("  l <app>           launch shortcut", MUTED, false);
+                line("  open <app>        launch shortcut", MUTED, false);
+                line("  history           show recent commands", MUTED, false);
+                line("  date              show date and time", MUTED, false);
+                line("  info              show launcher info", MUTED, false);
+                line("  refresh           rescan installed apps", MUTED, false);
                 line("  clear             clear terminal output", MUTED, false);
+                line("  !!                repeat last command", MUTED, false);
                 break;
             case "apps":
                 loadApps();
-                line("Applications (" + apps.size() + "):", WHITE, true);
-                for (AppEntry app : apps) line("  " + app.label, MUTED, false);
+                line("APPLICATIONS  /  " + apps.size(), CYAN, true);
+                for (AppEntry app : apps) addAppLine(app);
+                break;
+            case "find":
+            case "search":
+                findApps(argument);
                 break;
             case "launch":
             case "l":
-                if (argument.isEmpty()) {
-                    line("Usage: " + command + " <app name>", Color.YELLOW, false);
-                } else {
-                    launchApp(argument);
+            case "open":
+                if (argument.isEmpty()) line("Usage: " + command + " <app name>", Color.YELLOW, false);
+                else launchApp(argument);
+                break;
+            case "history":
+                if (history.isEmpty()) line("No command history.", MUTED, false);
+                else {
+                    line("RECENT COMMANDS", CYAN, true);
+                    int start = Math.max(0, history.size() - 15);
+                    for (int i = start; i < history.size(); i++) line("  " + (i + 1) + "  " + history.get(i), MUTED, false);
                 }
+                break;
+            case "date":
+                line(new SimpleDateFormat("EEEE, dd MMMM yyyy  •  HH:mm:ss", Locale.getDefault()).format(new Date()), WHITE, false);
+                break;
+            case "info":
+                line("KOTAK Launcher v0.2.0", GREEN, true);
+                line("Android terminal-style home screen", MUTED, false);
+                line("Installed apps: " + apps.size(), MUTED, false);
+                line("Command history: " + history.size() + " entries", MUTED, false);
+                break;
+            case "refresh":
+                loadApps();
+                line("App index refreshed. " + apps.size() + " apps found.", GREEN, false);
                 break;
             case "clear":
                 output.removeAllViews();
                 break;
             default:
-                line("Command not found: " + command, Color.rgb(255, 130, 130), false);
-                line("Type 'help' for available commands.", MUTED, false);
+                line("Command not found: " + command, RED, false);
+                line("Type 'help' to see available commands.", MUTED, false);
         }
+        updateClock();
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void findApps(String query) {
+        if (query.isEmpty()) {
+            line("Usage: find <app name>", Color.YELLOW, false);
+            return;
+        }
+        loadApps();
+        String needle = query.toLowerCase(Locale.ROOT);
+        int count = 0;
+        for (AppEntry app : apps) {
+            if (app.label.toLowerCase(Locale.ROOT).contains(needle)) {
+                addAppLine(app);
+                count++;
+            }
+        }
+        line(count + " matching app(s). Tap a result to launch.", count > 0 ? GREEN : MUTED, false);
+    }
+
+    private void addAppLine(AppEntry app) {
+        TextView view = new TextView(this);
+        view.setText("  ›  " + app.label);
+        view.setTextColor(WHITE);
+        view.setTextSize(13);
+        view.setTypeface(Typeface.MONOSPACE);
+        view.setPadding(0, dp(5), 0, dp(5));
+        view.setOnClickListener(v -> launchApp(app.label));
+        output.addView(view);
     }
 
     private void launchApp(String requestedName) {
@@ -227,21 +350,20 @@ public class MainActivity extends Activity {
             }
         }
         if (match == null) {
-            line("App not found: " + requestedName, Color.rgb(255, 130, 130), false);
-            line("Use 'apps' to see available names.", MUTED, false);
+            line("App not found: " + requestedName, RED, false);
+            line("Try 'find " + requestedName + "' or use 'apps'.", MUTED, false);
             return;
         }
-
         Intent launchIntent = getPackageManager().getLaunchIntentForPackage(match.packageName);
         if (launchIntent == null) {
-            line("Cannot open " + match.label, Color.rgb(255, 130, 130), false);
+            line("Cannot open " + match.label, RED, false);
             return;
         }
         line("Launching " + match.label + "...", GREEN, false);
         try {
             startActivity(launchIntent);
         } catch (Exception e) {
-            line("Launch failed: " + e.getMessage(), Color.rgb(255, 130, 130), false);
+            line("Launch failed: " + e.getMessage(), RED, false);
         }
     }
 
