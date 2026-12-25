@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.WindowInsets;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -57,6 +59,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+        }
         getWindow().getDecorView().setSystemUiVisibility(0);
         loadApps();
         buildTerminal();
@@ -81,6 +87,21 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
         root.setPadding(dp(18), dp(16), dp(18), dp(12));
+        // Keep the terminal clear of the Android status/navigation bars and keyboard.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                int bottomInset = Math.max(bars.bottom, ime.bottom);
+                view.setPadding(
+                        dp(18) + bars.left,
+                        dp(16) + bars.top,
+                        dp(18) + bars.right,
+                        dp(12) + bottomInset
+                );
+                return insets;
+            });
+        }
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -182,6 +203,9 @@ public class MainActivity extends Activity {
             return false;
         });
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.requestApplyInsets();
+        }
     }
 
     private void printWelcome() {
