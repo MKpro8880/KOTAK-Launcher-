@@ -316,6 +316,7 @@ public class MainActivity extends Activity {
                 break;
             case "clear":
                 output.removeAllViews();
+                output.addView(inputRow);
                 break;
             default:
                 line("Command not found: " + command, RED, false);
