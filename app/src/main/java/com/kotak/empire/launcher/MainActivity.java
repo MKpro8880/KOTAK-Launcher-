@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private LinearLayout output;
     private ScrollView scroll;
     private EditText commandInput;
+    private LinearLayout inputRow;
     private TextView clockView;
     private final List<AppEntry> apps = new ArrayList<>();
     private final List<String> history = new ArrayList<>();
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // A plain terminal prompt: no card, border, or RUN button.
-        LinearLayout inputRow = new LinearLayout(this);
+        inputRow = new LinearLayout(this);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
         inputRow.setPadding(0, dp(5), 0, dp(5));
 
@@ -173,7 +174,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(-1, -2);
         inputParams.topMargin = dp(6);
-        root.addView(inputRow, inputParams);
+        output.addView(inputRow, inputParams);
 
         View.OnClickListener focusPrompt = v -> {
             commandInput.requestFocus();
@@ -256,7 +257,7 @@ public class MainActivity extends Activity {
         if (history.size() > 50) history.remove(0);
         historyPosition = history.size();
 
-        line("➜ " + raw, GREEN, true);
+        line("└─➜ " + raw, GREEN, true);
         String[] parts = raw.split("\\s+", 2);
         String command = parts[0].toLowerCase(Locale.ROOT);
         String argument = parts.length > 1 ? parts[1].trim() : "";
@@ -349,7 +350,7 @@ public class MainActivity extends Activity {
         view.setTypeface(Typeface.MONOSPACE);
         view.setPadding(0, dp(5), 0, dp(5));
         view.setOnClickListener(v -> launchApp(app.label));
-        output.addView(view);
+        output.addView(view, Math.max(0, output.getChildCount() - 1));
     }
 
     private void launchApp(String requestedName) {
@@ -399,7 +400,7 @@ public class MainActivity extends Activity {
         view.setTextSize(13);
         view.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
         view.setPadding(0, dp(3), 0, dp(3));
-        output.addView(view);
+        output.addView(view, Math.max(0, output.getChildCount() - 1));
     }
 
     private int dp(float value) {
