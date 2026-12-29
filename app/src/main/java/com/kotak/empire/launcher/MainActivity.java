@@ -137,10 +137,17 @@ public class MainActivity extends Activity {
         root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
 
         scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
+        scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         output = new LinearLayout(this);
         output.setOrientation(LinearLayout.VERTICAL);
+        // Make the unused space beneath the last terminal line respond to taps too.
+        output.setClickable(true);
+        output.setOnClickListener(v -> {
+            commandInput.requestFocus();
+            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
+                    .showSoftInput(commandInput, InputMethodManager.SHOW_IMPLICIT);
+        });
         output.setPadding(0, dp(14), 0, dp(14));
         scroll.addView(output);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
