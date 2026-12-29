@@ -87,81 +87,49 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(18), dp(16), dp(18), dp(12));
-        // Keep the terminal clear of the Android status/navigation bars and keyboard.
+        root.setPadding(dp(8), dp(4), dp(8), dp(4));
+        root.setFocusableInTouchMode(true);
+
+        // Keep terminal content clear of system bars and resize it above the keyboard.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
                 android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
                 int bottomInset = Math.max(bars.bottom, ime.bottom);
                 view.setPadding(
-                        dp(18) + bars.left,
-                        dp(16) + bars.top,
-                        dp(18) + bars.right,
-                        dp(12) + bottomInset
+                        dp(8) + bars.left,
+                        dp(4) + bars.top,
+                        dp(8) + bars.right,
+                        dp(4) + bottomInset
                 );
                 return insets;
             });
         }
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = new TextView(this);
-        brand.setText("K O T A K");
-        brand.setTextColor(GREEN);
-        brand.setTextSize(23);
-        brand.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        brand.setLetterSpacing(0.12f);
-        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        clockView = new TextView(this);
-        clockView.setTextColor(MUTED);
-        clockView.setTextSize(10);
-        clockView.setTypeface(Typeface.MONOSPACE);
-        clockView.setGravity(Gravity.END);
-        top.addView(clockView);
-        root.addView(top);
-        updateClock();
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("TERMINAL HOME  /  ANDROID");
-        subtitle.setTextColor(MUTED);
-        subtitle.setTextSize(10);
-        subtitle.setTypeface(Typeface.MONOSPACE);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
-        subParams.bottomMargin = dp(14);
-        root.addView(subtitle, subParams);
-
-        View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(35, 48, 45));
-        root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
-
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setBackgroundColor(BG);
+
         output = new LinearLayout(this);
         output.setOrientation(LinearLayout.VERTICAL);
-        // Make the unused space beneath the last terminal line respond to taps too.
+        output.setPadding(0, 0, 0, dp(4));
         output.setClickable(true);
-        output.setOnClickListener(v -> {
-            commandInput.requestFocus();
-            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
-                    .showSoftInput(commandInput, InputMethodManager.SHOW_IMPLICIT);
-        });
-        output.setPadding(0, dp(14), 0, dp(14));
-        scroll.addView(output);
+        scroll.addView(output, new ScrollView.LayoutParams(-1, -1));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // A plain terminal prompt: no card, border, or RUN button.
+        // Termux-style shell prompt stays directly after the latest output.
         inputRow = new LinearLayout(this);
+        inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
-        inputRow.setPadding(0, dp(5), 0, dp(5));
+        inputRow.setPadding(0, 0, 0, 0);
 
         TextView prompt = new TextView(this);
-        prompt.setText("└─➜ ");
+        prompt.setText("~ $ ");
         prompt.setTextColor(GREEN);
         prompt.setTextSize(14);
-        prompt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        prompt.setTypeface(Typeface.MONOSPACE);
+        prompt.setIncludeFontPadding(false);
         inputRow.addView(prompt);
 
         commandInput = new EditText(this);
@@ -171,7 +139,8 @@ public class MainActivity extends Activity {
         commandInput.setHint("");
         commandInput.setTextSize(14);
         commandInput.setTypeface(Typeface.MONOSPACE);
-        commandInput.setPadding(0, dp(5), 0, dp(5));
+        commandInput.setIncludeFontPadding(false);
+        commandInput.setPadding(0, dp(3), 0, dp(3));
         commandInput.setBackgroundColor(Color.TRANSPARENT);
         commandInput.setSelectAllOnFocus(false);
         commandInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
@@ -179,22 +148,14 @@ public class MainActivity extends Activity {
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         inputRow.addView(commandInput, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(-1, -2);
-        inputParams.topMargin = dp(6);
-        output.addView(inputRow, inputParams);
+        output.addView(inputRow);
 
         View.OnClickListener focusPrompt = v -> {
             commandInput.requestFocus();
             ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
                     .showSoftInput(commandInput, InputMethodManager.SHOW_IMPLICIT);
         };
-        // Tap anywhere on the terminal's non-action areas to bring up the keyboard.
         root.setOnClickListener(focusPrompt);
-        top.setOnClickListener(focusPrompt);
-        brand.setOnClickListener(focusPrompt);
-        clockView.setOnClickListener(focusPrompt);
-        subtitle.setOnClickListener(focusPrompt);
-        divider.setOnClickListener(focusPrompt);
         scroll.setOnClickListener(focusPrompt);
         output.setOnClickListener(focusPrompt);
         prompt.setOnClickListener(focusPrompt);
@@ -216,6 +177,7 @@ public class MainActivity extends Activity {
             }
             return false;
         });
+
         setContentView(root);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             root.requestApplyInsets();
@@ -223,13 +185,11 @@ public class MainActivity extends Activity {
     }
 
     private void printWelcome() {
-        line("KOTAK SYSTEM  /  v0.2.0", GREEN, true);
-        line("A terminal for your Android home screen.", MUTED, false);
-        line("");
-        line("Type 'help' to explore commands.", WHITE, false);
-        line("Tip: use ↑ and ↓ to browse command history.", CYAN, false);
+        line("Welcome to K.O.T.A.K Terminal", GREEN, true);
+        line("Type 'help' to see available commands.", WHITE, false);
         line("");
         line(apps.size() + " launchable apps detected.", MUTED, false);
+        line("");
     }
 
     private void loadApps() {
@@ -273,7 +233,7 @@ public class MainActivity extends Activity {
         if (history.size() > 50) history.remove(0);
         historyPosition = history.size();
 
-        line("└─➜ " + raw, GREEN, true);
+        line("~ $ " + raw, GREEN, false);
         String[] parts = raw.split("\\s+", 2);
         String command = parts[0].toLowerCase(Locale.ROOT);
         String argument = parts.length > 1 ? parts[1].trim() : "";
@@ -414,9 +374,10 @@ public class MainActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextColor(color);
-        view.setTextSize(13);
+        view.setTextSize(14);
         view.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
-        view.setPadding(0, dp(3), 0, dp(3));
+        view.setIncludeFontPadding(false);
+        view.setPadding(0, dp(2), 0, dp(2));
         output.addView(view, Math.max(0, output.getChildCount() - 1));
     }
 
