@@ -181,6 +181,15 @@ public class MainActivity extends Activity {
             ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
                     .showSoftInput(commandInput, InputMethodManager.SHOW_IMPLICIT);
         };
+        // Tap anywhere on the terminal's non-action areas to bring up the keyboard.
+        root.setOnClickListener(focusPrompt);
+        top.setOnClickListener(focusPrompt);
+        brand.setOnClickListener(focusPrompt);
+        clockView.setOnClickListener(focusPrompt);
+        subtitle.setOnClickListener(focusPrompt);
+        divider.setOnClickListener(focusPrompt);
+        scroll.setOnClickListener(focusPrompt);
+        output.setOnClickListener(focusPrompt);
         prompt.setOnClickListener(focusPrompt);
         inputRow.setOnClickListener(focusPrompt);
 
