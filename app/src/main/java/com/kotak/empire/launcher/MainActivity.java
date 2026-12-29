@@ -144,19 +144,15 @@ public class MainActivity extends Activity {
         scroll.addView(output);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        // A plain terminal prompt: no card, border, or RUN button.
         LinearLayout inputRow = new LinearLayout(this);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
-        inputRow.setPadding(dp(11), dp(3), dp(8), dp(3));
-        GradientDrawable fieldBg = new GradientDrawable();
-        fieldBg.setColor(PANEL);
-        fieldBg.setCornerRadius(dp(8));
-        fieldBg.setStroke(dp(1), Color.rgb(42, 68, 57));
-        inputRow.setBackground(fieldBg);
+        inputRow.setPadding(0, dp(5), 0, dp(5));
 
         TextView prompt = new TextView(this);
-        prompt.setText("➜ ");
+        prompt.setText("└─➜ ");
         prompt.setTextColor(GREEN);
-        prompt.setTextSize(16);
+        prompt.setTextSize(14);
         prompt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         inputRow.addView(prompt);
 
@@ -164,27 +160,28 @@ public class MainActivity extends Activity {
         commandInput.setSingleLine(true);
         commandInput.setTextColor(WHITE);
         commandInput.setHintTextColor(MUTED);
-        commandInput.setHint("type a command...");
+        commandInput.setHint("");
         commandInput.setTextSize(14);
         commandInput.setTypeface(Typeface.MONOSPACE);
-        commandInput.setPadding(0, dp(9), 0, dp(9));
+        commandInput.setPadding(0, dp(5), 0, dp(5));
         commandInput.setBackgroundColor(Color.TRANSPARENT);
+        commandInput.setSelectAllOnFocus(false);
+        commandInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         commandInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         inputRow.addView(commandInput, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextView run = new TextView(this);
-        run.setText("RUN");
-        run.setTextColor(GREEN);
-        run.setTextSize(11);
-        run.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        run.setPadding(dp(10), dp(10), dp(4), dp(10));
-        run.setOnClickListener(v -> executeInput());
-        inputRow.addView(run);
-
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(-1, -2);
-        inputParams.topMargin = dp(10);
+        inputParams.topMargin = dp(6);
         root.addView(inputRow, inputParams);
+
+        View.OnClickListener focusPrompt = v -> {
+            commandInput.requestFocus();
+            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
+                    .showSoftInput(commandInput, InputMethodManager.SHOW_IMPLICIT);
+        };
+        prompt.setOnClickListener(focusPrompt);
+        inputRow.setOnClickListener(focusPrompt);
 
         commandInput.setOnEditorActionListener((v, actionId, event) -> {
             executeInput();
