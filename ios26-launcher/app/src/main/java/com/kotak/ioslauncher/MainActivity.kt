@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,7 +66,6 @@ private fun KotakLauncher(onLaunch: (String) -> Unit) {
         Box(Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(Color(0xFF17243C), Color(0xFF526D91), Color(0xFFB6C5D8), Color(0xFF293C58)))
         ))
-        // Soft atmospheric glow behind the translucent surfaces.
         Box(Modifier.align(Alignment.TopEnd).size(240.dp).offset(x = 65.dp, y = 95.dp)
             .background(Color(0x66D9E8FF), CircleShape).blur(65.dp))
 
@@ -84,12 +82,10 @@ private fun KotakLauncher(onLaunch: (String) -> Unit) {
                     }
                     GlassButton("Control", onClick = { showControls = true })
                 }
-
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Good evening", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
                     Text("K.O.T.A.K", color = Color.White.copy(.72f), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
-
                 val visibleApps = if (compact) featured.take(12) else featured.take(16)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
@@ -98,9 +94,7 @@ private fun KotakLauncher(onLaunch: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(15.dp),
                     userScrollEnabled = false
                 ) {
-                    items(visibleApps) { app ->
-                        AppTile(app.label, onClick = { onLaunch(app.packageName) })
-                    }
+                    items(visibleApps) { app -> AppTile(app.label, onClick = { onLaunch(app.packageName) }) }
                 }
             }
 
@@ -122,9 +116,7 @@ private fun KotakLauncher(onLaunch: (String) -> Unit) {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    featured.take(4).forEach { app ->
-                        AppTile(app.label, compact = true, onClick = { onLaunch(app.packageName) })
-                    }
+                    featured.take(4).forEach { app -> AppTile(app.label, compact = true, onClick = { onLaunch(app.packageName) }) }
                     Box(Modifier.size(48.dp).background(Color.White.copy(.24f), CircleShape)
                         .clickable { showLibrary = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Apps, null, tint = Color.White)
@@ -145,11 +137,9 @@ private fun KotakLauncher(onLaunch: (String) -> Unit) {
                         TextButton(onClick = { showLibrary = false }) { Text("Done") }
                     }
                     OutlinedTextField(
-                        value = query, onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text("Search apps") },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        shape = RoundedCornerShape(18.dp)
+                        value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, placeholder = { Text("Search apps") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(18.dp)
                     )
                     Spacer(Modifier.height(12.dp))
                     LazyVerticalGrid(columns = GridCells.Fixed(4), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -217,7 +207,7 @@ private fun GlassButton(label: String, onClick: () -> Unit) {
 @Composable
 private fun ControlTile(label: String, symbol: String) {
     Column(
-        Modifier.weight(1f).background(Color(0xFFD8E2EE), RoundedCornerShape(18.dp)).padding(14.dp),
+        Modifier.width(100.dp).background(Color(0xFFD8E2EE), RoundedCornerShape(18.dp)).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(symbol, color = Color(0xFF20334D), fontSize = 22.sp)
